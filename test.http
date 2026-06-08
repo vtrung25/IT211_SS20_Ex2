@@ -1,0 +1,69 @@
+### Base Configuration
+@baseUrl = http://localhost:8080
+
+### Kịch bản 1: Đăng nhập bằng tài khoản ROLE_ADMIN -> Gọi API GET /api/gallery/artworks -> Xác nhận thấy toàn bộ tác phẩm
+# @name adminLogin
+POST {{baseUrl}}/api/gallery/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "password123"
+}
+
+### GET artworks as Admin (Should see all 4 artworks: Mona Lisa Copy, Private Sketch 1, Starry Night Copy, Private Sketch 2)
+GET {{baseUrl}}/api/gallery/artworks
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+
+
+### Kịch bản 2: Đăng nhập bằng tài khoản ROLE_ARTIST (artist1) -> Gọi API GET /api/gallery/artworks -> Xác nhận chỉ thấy tác phẩm public và tác phẩm ẩn của chính mình
+# @name artist1Login
+POST {{baseUrl}}/api/gallery/auth/login
+Content-Type: application/json
+
+{
+  "username": "artist1",
+  "password": "password123"
+}
+
+### GET artworks as Artist 1 (Should see 3 artworks: Mona Lisa Copy, Private Sketch 1, Starry Night Copy. Should NOT see Private Sketch 2)
+GET {{baseUrl}}/api/gallery/artworks
+Authorization: Bearer {{artist1Login.response.body.accessToken}}
+
+
+### Kịch bản 2 (tiếp): Đăng nhập bằng tài khoản ROLE_ARTIST (artist2) -> Gọi API GET /api/gallery/artworks -> Xác nhận chỉ thấy tác phẩm public và tác phẩm ẩn của chính mình
+# @name artist2Login
+POST {{baseUrl}}/api/gallery/auth/login
+Content-Type: application/json
+
+{
+  "username": "artist2",
+  "password": "password123"
+}
+
+### GET artworks as Artist 2 (Should see 3 artworks: Mona Lisa Copy, Starry Night Copy, Private Sketch 2. Should NOT see Private Sketch 1)
+GET {{baseUrl}}/api/gallery/artworks
+Authorization: Bearer {{artist2Login.response.body.accessToken}}
+
+
+### Kịch bản 3: Thử lấy danh sách khi không truyền Access Token (Phải báo lỗi 401)
+GET {{baseUrl}}/api/gallery/artworks
+
+
+### Kịch bản 4: Đăng xuất, sau đó dùng Access Token cũ để gọi API lấy danh sách (Phải báo lỗi 401 do token đã bị revoke trong DB)
+# @name artist1LoginForLogout
+POST {{baseUrl}}/api/gallery/auth/login
+Content-Type: application/json
+
+{
+  "username": "artist1",
+  "password": "password123"
+}
+
+### Logout artist1 (Marks all token sessions of user as revoked in DB)
+POST {{baseUrl}}/api/gallery/auth/logout
+Authorization: Bearer {{artist1LoginForLogout.response.body.accessToken}}
+
+### Try to get artworks with the revoked/logged-out access token (Should fail with HTTP 401)
+GET {{baseUrl}}/api/gallery/artworks
+Authorization: Bearer {{artist1LoginForLogout.response.body.accessToken}}
